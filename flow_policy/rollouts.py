@@ -151,7 +151,12 @@ class BatchedRolloutState:
                 state.env_state.obs, deterministic=deterministic
             )
 
-            new_obs, reward, terminated, truncated, info = state.env.step(np.tanh(action))
+            # Add small noise to action for exploration N(0, 0.1)
+            env_action = 2 * np.tanh(action) 
+            if not deterministic:
+                env_action += np.random.randn(*action.shape) * np.sqrt(0.3)
+                env_action = np.clip(env_action, -2, 2)
+            new_obs, reward, terminated, truncated, info = state.env.step(env_action)
             done = np.logical_or(terminated, truncated) 
             next_obs = new_obs.copy()
             if 'final_obs' in info:
